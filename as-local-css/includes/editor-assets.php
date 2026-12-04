@@ -52,16 +52,29 @@ add_action( 'enqueue_block_assets', 'aslc_enqueue_registered_frontend_styles_in_
  * scope and rewrite those selectors, changing their meaning.
  */
 function aslc_enqueue_frontend_css_in_block_editor() {
+	aslc_enqueue_css_in_block_editor( 'frontend', 'aslc-editor-css-bundle' );
+}
+add_action( 'enqueue_block_assets', 'aslc_enqueue_frontend_css_in_block_editor' );
+
+/** Add admin CSS while WordPress collects assets for the canvas iframe. */
+function aslc_enqueue_admin_css_in_block_editor() {
+	if ( false !== has_filter( 'should_load_block_editor_scripts_and_styles', '__return_false' ) ) {
+		aslc_enqueue_css_in_block_editor( 'admin', 'aslc-css-editor-admin' );
+	}
+}
+add_action( 'enqueue_block_assets', 'aslc_enqueue_admin_css_in_block_editor', 20 );
+
+function aslc_enqueue_css_in_block_editor( $side, $handle ) {
 	if ( ! is_admin() || ! defined( 'CCJ_UPLOAD_DIR' ) || ! defined( 'CCJ_UPLOAD_URL' ) ) {
 		return;
 	}
 
 	// The front-end asset collector may already have queued the same bundle.
-	if ( wp_style_is( 'aslc-css-frontend', 'enqueued' ) ) {
+	if ( wp_style_is( 'aslc-css-' . $side, 'enqueued' ) ) {
 		return;
 	}
 
-	if ( aslc_enqueue_css_bundle( 'frontend', 'aslc-editor-css-bundle' ) ) {
+	if ( aslc_enqueue_css_bundle( $side, $handle ) ) {
 		return;
 	}
 
@@ -73,7 +86,7 @@ function aslc_enqueue_frontend_css_in_block_editor() {
 	$ordered_files = array();
 	foreach ( array( 'header', 'footer' ) as $location ) {
 		foreach ( $search_tree as $branch => $priority_groups ) {
-			if ( ! aslc_is_frontend_css_branch( $branch, $location ) || ! is_array( $priority_groups ) ) {
+			if ( ! aslc_is_editor_css_branch( $branch, $location, $side ) || ! is_array( $priority_groups ) ) {
 				continue;
 			}
 
@@ -97,7 +110,6 @@ function aslc_enqueue_frontend_css_in_block_editor() {
 		}
 	}
 }
-add_action( 'enqueue_block_assets', 'aslc_enqueue_frontend_css_in_block_editor' );
 
 /**
  * Add front-end body classes to the block editor content canvas.
@@ -246,9 +258,9 @@ function aslc_get_frontend_body_classes( $post ) {
  * @param string $location Expected header or footer location.
  * @return bool
  */
-function aslc_is_frontend_css_branch( $branch, $location ) {
+function aslc_is_editor_css_branch( $branch, $location, $side ) {
 	return is_string( $branch )
-		&& 0 === strpos( $branch, 'frontend-css-' . $location . '-' )
+		&& 0 === strpos( $branch, $side . '-css-' . $location . '-' )
 		&& ( '-internal' === substr( $branch, -9 ) || '-external' === substr( $branch, -9 ) );
 }
 

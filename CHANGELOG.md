@@ -2,6 +2,10 @@
 
 All notable changes to AS Local CSS are recorded here.
 
+## 0.10.6 - 2026-12-04
+
+- Load admin CSS inside the block editor canvas iframe.
+
 ## 0.10.5 - 2026-11-20
 
 - Remove redundant guidance from the CSS Errors screen.

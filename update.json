@@ -1,6 +1,6 @@
 {
-  "version": "0.10.5",
-  "body": "## 0.10.5 - 2026-11-20\n\n- Remove redundant guidance from the CSS Errors screen.\n",
+  "version": "0.10.6",
+  "body": "## 0.10.6 - 2026-12-04\n\n- Load admin CSS inside the block editor canvas iframe.\n",
   "requires": "7.0",
   "requires_php": "7.4"
 }
