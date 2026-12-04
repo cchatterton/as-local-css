@@ -2,6 +2,10 @@
 
 All notable changes to AS Local CSS are recorded here.
 
+## 0.10.7 - 2026-12-04
+
+- Report missing nesting ampersands and direct declarations as warnings.
+
 ## 0.10.6 - 2026-12-04
 
 - Load admin CSS inside the block editor canvas iframe.

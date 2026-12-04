@@ -464,7 +464,7 @@ function aslc_scan_css_nesting_compatibility( $post_id, $css, $implicit_parent =
 					$findings[] = aslc_css_scan_finding(
 						$post_id,
 						aslc_css_line_from_offset( $css, $selector['offset'] ),
-						'error',
+						'warning',
 						'nested_selector_without_ampersand',
 						__( 'Nested selector must include &.', 'custom-css-js' )
 					);
@@ -477,7 +477,7 @@ function aslc_scan_css_nesting_compatibility( $post_id, $css, $implicit_parent =
 			$findings[] = aslc_css_scan_finding(
 				$post_id,
 				aslc_css_line_from_offset( $css, $block['prelude_offset'] ),
-				'error',
+				'warning',
 				'nested_rule_without_declaration',
 				__( 'Nested rule needs a direct declaration.', 'custom-css-js' )
 			);
