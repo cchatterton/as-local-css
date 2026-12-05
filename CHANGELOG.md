@@ -2,6 +2,10 @@
 
 All notable changes to AS Local CSS are recorded here.
 
+## 0.11.2 - 2026-12-05
+
+- Rename CSS Quality and add severity counts and rule help.
+
 ## 0.11.1 - 2026-12-05
 
 - Rename the WordPress admin menu to Local Code.

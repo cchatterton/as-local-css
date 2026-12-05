@@ -16,14 +16,23 @@ if ( ! class_exists( 'WP_List_Table' ) ) {
  */
 class ASLC_CSS_Errors_List_Table extends WP_List_Table {
 	public const SEVERITY_GROUPS = array(
-		'critical'    => 'error',
+		'critical'    => 'critical',
 		'error'       => 'error',
 		'warning'     => 'warning',
 		'information' => 'information',
 	);
 
+	public static function severity_labels() {
+		return array(
+			'critical'    => __( 'Critical', 'custom-css-js' ),
+			'error'       => __( 'Errors', 'custom-css-js' ),
+			'warning'     => __( 'Warnings', 'custom-css-js' ),
+			'information' => __( 'Information', 'custom-css-js' ),
+		);
+	}
+
 	public static function selected_severities() {
-		$allowed = array( 'error', 'warning', 'information' );
+		$allowed = array_keys( self::SEVERITY_GROUPS );
 		if ( ! isset( $_GET['aslc_filter'] ) ) {
 			return $allowed;
 		}
@@ -150,7 +159,7 @@ class ASLC_CSS_Errors_List_Table extends WP_List_Table {
  */
 function aslc_register_css_errors_page() {
 	$count      = count( aslc_get_css_scan_findings() );
-	$menu_title = __( 'CSS Errors', 'custom-css-js' );
+	$menu_title = __( 'CSS Quality', 'custom-css-js' );
 	if ( $count > 0 ) {
 		$menu_title .= sprintf(
 			' <span class="update-plugins count-%1$d"><span class="plugin-count">%1$d</span></span>',
@@ -160,7 +169,7 @@ function aslc_register_css_errors_page() {
 
 	$hook = add_submenu_page(
 		'edit.php?post_type=custom-css-js',
-		__( 'CSS Errors', 'custom-css-js' ),
+		__( 'CSS Quality', 'custom-css-js' ),
 		$menu_title,
 		'manage_options',
 		'aslc-css-errors',
@@ -199,23 +208,42 @@ function aslc_add_css_errors_help() {
 		return;
 	}
 
-	$screen->add_help_tab(
-		array(
-			'id'      => 'aslc-css-errors-help',
-			'title'   => __( 'CSS findings', 'custom-css-js' ),
-			'content' =>
-				'<p>' . esc_html__( 'Information findings are suggestions and never block compiled CSS. Errors identify CSS that may be incompatible or ineffective. Critical findings can change how later records are parsed, so generated-file delivery stays disabled until they are fixed.', 'custom-css-js' ) . '</p>' .
-				'<h3>' . esc_html__( 'Common findings', 'custom-css-js' ) . '</h3>' .
-				'<ul>' .
-				'<li><strong>' . esc_html__( 'Media query in Base', 'custom-css-js' ) . '</strong> — ' . esc_html__( 'Move the responsive rules into the matching breakpoint accordion when practical.', 'custom-css-js' ) . '</li>' .
-				'<li><strong>' . esc_html__( 'Unclosed opening brace, comment, or quoted value', 'custom-css-js' ) . '</strong> — ' . esc_html__( 'Close the structure in the reported section before rebuilding compiled CSS.', 'custom-css-js' ) . '</li>' .
-				'<li><strong>' . esc_html__( 'No configured breakpoint', 'custom-css-js' ) . '</strong> — ' . esc_html__( 'Add the token under CSS Breakpoints or replace it with a valid configured token.', 'custom-css-js' ) . '</li>' .
-				'<li><strong>' . esc_html__( 'Nesting compatibility', 'custom-css-js' ) . '</strong> — ' . esc_html__( 'Give every nested rule a direct declaration before its child rules, and include & in every nested selector.', 'custom-css-js' ) . '</li>' .
-				'<li><strong>' . esc_html__( 'Selector or value errors', 'custom-css-js' ) . '</strong> — ' . esc_html__( 'Use the reported line to correct the selector, decimal, shorthand, or missing selector.', 'custom-css-js' ) . '</li>' .
-				'</ul>' .
-				'<p>' . esc_html__( 'Edit opens the affected record and, when available, the exact accordion containing the finding. The scanner never changes CSS automatically.', 'custom-css-js' ) . '</p>',
-		)
+	$rules = array(
+		'critical' => array(
+			__( 'Missing or unreadable generated CSS file.', 'custom-css-js' ),
+			__( 'Extra closing brace or unclosed opening brace.', 'custom-css-js' ),
+			__( 'Unclosed CSS comment or quoted value.', 'custom-css-js' ),
+			__( 'Unresolved CSS breakpoint token.', 'custom-css-js' ),
+		),
+		'error' => array(
+			__( 'Top-level & without a parent rule.', 'custom-css-js' ),
+			__( 'Space after a nested class dot.', 'custom-css-js' ),
+			__( 'Malformed :not(:has(...)) selector.', 'custom-css-js' ),
+			__( 'Comma used as a decimal separator.', 'custom-css-js' ),
+			__( 'Declaration without a selector.', 'custom-css-js' ),
+			__( 'Inherit mixed with other values in a shorthand.', 'custom-css-js' ),
+			__( 'Parent declarations placed only after nested rules.', 'custom-css-js' ),
+		),
+		'warning' => array(
+			__( 'Nested selector without &.', 'custom-css-js' ),
+			__( 'Nested rule or nesting parent without a direct declaration.', 'custom-css-js' ),
+		),
+		'information' => array(
+			__( 'Media query in the Base section.', 'custom-css-js' ),
+		),
 	);
+
+	foreach ( ASLC_CSS_Errors_List_Table::severity_labels() as $severity => $label ) {
+		$content = 'critical' === $severity
+			? '<p>' . esc_html__( 'Critical findings block generated-file delivery.', 'custom-css-js' ) . '</p>'
+			: '';
+		$content .= '<ul><li>' . implode( '</li><li>', array_map( 'esc_html', $rules[ $severity ] ) ) . '</li></ul>';
+		$screen->add_help_tab( array(
+			'id'      => 'aslc-css-quality-' . $severity,
+			'title'   => $label,
+			'content' => $content,
+		) );
+	}
 }
 
 /**
@@ -250,13 +278,18 @@ function aslc_render_css_errors_page() {
 
 	$results  = get_option( ASLC_CSS_SCAN_OPTION, array() );
 	$findings = aslc_get_css_scan_findings();
+	$counts   = array_fill_keys( array_keys( ASLC_CSS_Errors_List_Table::SEVERITY_GROUPS ), 0 );
+	foreach ( $findings as $finding ) {
+		$severity = $finding['severity'] ?? 'information';
+		++$counts[ isset( $counts[ $severity ] ) ? $severity : 'information' ];
+	}
 	$table    = new ASLC_CSS_Errors_List_Table();
 	$table->prepare_items();
 	$selected = ASLC_CSS_Errors_List_Table::selected_severities();
 	?>
 	<div class="wrap aslc-css-errors-page">
 		<div class="aslc-css-errors-header">
-			<h1><?php esc_html_e( 'CSS Errors', 'custom-css-js' ); ?></h1>
+			<h1><?php esc_html_e( 'CSS Quality', 'custom-css-js' ); ?></h1>
 			<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
 				<input type="hidden" name="action" value="aslc_run_css_scan">
 				<?php wp_nonce_field( 'aslc_run_css_scan' ); ?>
@@ -290,8 +323,8 @@ function aslc_render_css_errors_page() {
 			<input type="hidden" name="aslc_filter" value="1">
 			<fieldset class="aslc-severity-filters">
 				<legend class="screen-reader-text"><?php esc_html_e( 'Include findings by severity', 'custom-css-js' ); ?></legend>
-				<?php foreach ( array( 'error' => __( 'Errors', 'custom-css-js' ), 'warning' => __( 'Warnings', 'custom-css-js' ), 'information' => __( 'Information', 'custom-css-js' ) ) as $severity => $label ) : ?>
-					<label><input type="checkbox" name="aslc_severity[]" value="<?php echo esc_attr( $severity ); ?>" <?php checked( in_array( $severity, $selected, true ) ); ?>> <?php echo esc_html( $label ); ?></label>
+				<?php foreach ( ASLC_CSS_Errors_List_Table::severity_labels() as $severity => $label ) : ?>
+					<label><input type="checkbox" name="aslc_severity[]" value="<?php echo esc_attr( $severity ); ?>" <?php checked( in_array( $severity, $selected, true ) ); ?>> <?php echo esc_html( sprintf( '%s (%s)', $label, number_format_i18n( $counts[ $severity ] ) ) ); ?></label>
 				<?php endforeach; ?>
 				<?php submit_button( __( 'Filter', 'custom-css-js' ), 'secondary', 'submit', false ); ?>
 			</fieldset>
