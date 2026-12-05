@@ -17,11 +17,11 @@ function aslc_get_js_quality_results() {
 
 function aslc_js_quality_rules() {
 	return array(
-		'syntax'         => array( 'error', __( 'JavaScript syntax could not be parsed.', 'custom-css-js' ) ),
-		'global'         => array( 'warning', __( 'Top-level declaration. Keep standalone declarations inside the wrapper.', 'custom-css-js' ) ),
-		'wrapper'        => array( 'warning', __( 'Standalone code should use an immediately invoked arrow function.', 'custom-css-js' ) ),
-		'dom_ready'      => array( 'warning', __( 'A deferred or async record listens for DOMContentLoaded without checking document.readyState.', 'custom-css-js' ) ),
-		'legacy_wrapper' => array( 'information', __( 'This record uses a function expression wrapper. New records use an arrow function wrapper.', 'custom-css-js' ) ),
+		'syntax'         => array( 'error', __( 'JavaScript syntax could not be parsed.', 'custom-css-js' ), __( 'Use balanced delimiters and close strings and comments. This example parses as a complete script.', 'custom-css-js' ), "(() => {\n  const label = 'Open';\n  console.log(label);\n})();" ),
+		'global'         => array( 'warning', __( 'Top-level declaration. Keep standalone declarations inside the wrapper.', 'custom-css-js' ), __( 'Keep names used by one record inside its wrapper so other records can use the same names independently.', 'custom-css-js' ), "(() => {\n  const button = document.querySelector('.menu-toggle');\n  if (button) button.hidden = false;\n})();" ),
+		'wrapper'        => array( 'warning', __( 'Standalone code should use an immediately invoked arrow function.', 'custom-css-js' ), __( 'Use one immediately invoked arrow function around standalone code.', 'custom-css-js' ), "(() => {\n  console.log('Menu script ready');\n})();" ),
+		'dom_ready'      => array( 'warning', __( 'A deferred or async record listens for DOMContentLoaded without checking document.readyState.', 'custom-css-js' ), __( 'Run initialization immediately when the document is ready. Otherwise listen once for DOMContentLoaded.', 'custom-css-js' ), "(() => {\n  function init() {\n    const button = document.querySelector('.menu-toggle');\n    if (button) button.hidden = false;\n  }\n\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', init, { once: true });\n  } else {\n    init();\n  }\n})();" ),
+		'legacy_wrapper' => array( 'information', __( 'This record uses a function expression wrapper. New records use an arrow function wrapper.', 'custom-css-js' ), __( 'Prefer the arrow wrapper for new standalone records. Keep the function wrapper when its own this or arguments binding matters.', 'custom-css-js' ), "(() => {\n  console.log('Ready');\n})();" ),
 	);
 }
 
@@ -50,9 +50,9 @@ function aslc_load_js_quality_page() {
 		$rules = array_filter( aslc_js_quality_rules(), static function ( $rule ) use ( $severity ) {
 			return $severity === $rule[0];
 		} );
-		$content = $rules
-			? '<ul><li>' . implode( '</li><li>', array_map( 'esc_html', array_column( $rules, 1 ) ) ) . '</li></ul>'
-			: '<p>' . esc_html__( 'No rules are assigned to this severity.', 'custom-css-js' ) . '</p>';
+		$content = aslc_render_quality_help_rules( array_map( static function ( $rule ) {
+			return array_slice( $rule, 1 );
+		}, $rules ) );
 		$screen->add_help_tab( array( 'id' => 'aslc-js-quality-' . $severity, 'title' => $label, 'content' => $content ) );
 	}
 	add_action( 'admin_enqueue_scripts', 'aslc_enqueue_js_quality_assets' );

@@ -217,26 +217,26 @@ function aslc_add_css_errors_help() {
 
 	$rules = array(
 		'critical' => array(
-			__( 'Missing or unreadable generated CSS file.', 'custom-css-js' ),
-			__( 'Extra closing brace or unclosed opening brace.', 'custom-css-js' ),
-			__( 'Unclosed CSS comment or quoted value.', 'custom-css-js' ),
-			__( 'Unresolved CSS breakpoint token.', 'custom-css-js' ),
+			array( __( 'Missing or unreadable generated CSS file.', 'custom-css-js' ), __( 'A saved CSS record has a readable generated file. Re-save the record to regenerate it. If it still fails, check that WordPress can write to its uploads directory.', 'custom-css-js' ) ),
+			array( __( 'Extra closing brace or unclosed opening brace.', 'custom-css-js' ), __( 'Each rule opens and closes exactly once.', 'custom-css-js' ), ".card {\n  color: navy;\n}" ),
+			array( __( 'Unclosed CSS comment or quoted value.', 'custom-css-js' ), __( 'Close comments with */ and end quoted values with the same quote that opened them.', 'custom-css-js' ), "/* Badge label */\n.badge::before {\n  content: \"New\";\n}" ),
+			array( __( 'Unresolved CSS breakpoint token.', 'custom-css-js' ), __( 'Use a token listed under CSS Breakpoints. For example, use %MD% only when it maps to a configured width such as 68rem.', 'custom-css-js' ) ),
 		),
 		'error' => array(
-			__( 'Top-level & without a parent rule.', 'custom-css-js' ),
-			__( 'Space after a nested class dot.', 'custom-css-js' ),
-			__( 'Malformed :not(:has(...)) selector.', 'custom-css-js' ),
-			__( 'Comma used as a decimal separator.', 'custom-css-js' ),
-			__( 'Declaration without a selector.', 'custom-css-js' ),
-			__( 'Inherit mixed with other values in a shorthand.', 'custom-css-js' ),
-			__( 'Parent declarations placed only after nested rules.', 'custom-css-js' ),
+			array( __( 'Top-level & without a parent rule.', 'custom-css-js' ), __( 'Use & inside a parent selector, or inside a section with a configured target scope.', 'custom-css-js' ), ".card {\n  color: navy;\n  &:hover { color: teal; }\n}" ),
+			array( __( 'Space after a nested class dot.', 'custom-css-js' ), __( 'Keep the dot next to the class name.', 'custom-css-js' ), ".card {\n  color: navy;\n  & .title { font-weight: 600; }\n}" ),
+			array( __( 'Malformed :not(:has(...)) selector.', 'custom-css-js' ), __( 'Close the inner :has() before closing :not().', 'custom-css-js' ), ".card:not(:has(img)) { padding: 1rem; }" ),
+			array( __( 'Comma used as a decimal separator.', 'custom-css-js' ), __( 'Use a period between the whole and fractional parts.', 'custom-css-js' ), ".muted { opacity: 0.5; }" ),
+			array( __( 'Declaration without a selector.', 'custom-css-js' ), __( 'Put declarations inside a selector block. A section with a configured target scope already has a parent selector.', 'custom-css-js' ), ".card { padding: 1rem; }" ),
+			array( __( 'Inherit mixed with other values in a shorthand.', 'custom-css-js' ), __( 'Use inherit as the entire shorthand value, or set the individual properties explicitly.', 'custom-css-js' ), ".card { margin: inherit; }" ),
+			array( __( 'Parent declarations placed only after nested rules.', 'custom-css-js' ), __( 'Put the parent declarations before the first nested rule.', 'custom-css-js' ), ".card {\n  padding: 1rem;\n  &:hover { color: teal; }\n}" ),
 		),
 		'warning' => array(
-			__( 'Nested selector without &.', 'custom-css-js' ),
-			__( 'Nested rule or nesting parent without a direct declaration.', 'custom-css-js' ),
+			array( __( 'Nested selector without &.', 'custom-css-js' ), __( 'Use & to make the relationship to the parent explicit.', 'custom-css-js' ), ".card {\n  color: navy;\n  & .title { font-weight: 600; }\n}" ),
+			array( __( 'Nested rule or nesting parent without a direct declaration.', 'custom-css-js' ), __( 'Keep declarations at their intended level. When a parent only groups child selectors, flatten them instead of adding a dummy declaration.', 'custom-css-js' ), ".card .title { font-weight: 600; }" ),
 		),
 		'information' => array(
-			__( 'Media query in the Base section.', 'custom-css-js' ),
+			array( __( 'Media query in the Base section.', 'custom-css-js' ), __( 'Keep shared styles in Base. When the media condition matches a configured breakpoint, put the responsive rule in that breakpoint section without a second @media wrapper.', 'custom-css-js' ), ".grid { grid-template-columns: repeat(2, 1fr); }" ),
 		),
 	);
 
@@ -244,13 +244,30 @@ function aslc_add_css_errors_help() {
 		$content = 'critical' === $severity
 			? '<p>' . esc_html__( 'Critical findings block generated-file delivery.', 'custom-css-js' ) . '</p>'
 			: '';
-		$content .= '<ul><li>' . implode( '</li><li>', array_map( 'esc_html', $rules[ $severity ] ) ) . '</li></ul>';
+		$content .= aslc_render_quality_help_rules( $rules[ $severity ] );
 		$screen->add_help_tab( array(
 			'id'      => 'aslc-css-quality-' . $severity,
 			'title'   => $label,
 			'content' => $content,
 		) );
 	}
+}
+
+/** Render rule descriptions and examples as escaped Help tab content. */
+function aslc_render_quality_help_rules( array $rules ) {
+	if ( ! $rules ) {
+		return '<p>' . esc_html__( 'No rules are assigned to this severity.', 'custom-css-js' ) . '</p>';
+	}
+
+	$content = '<ul>';
+	foreach ( $rules as $rule ) {
+		$content .= '<li><strong>' . esc_html( $rule[0] ) . '</strong><p>' . esc_html( $rule[1] ) . '</p>';
+		if ( isset( $rule[2] ) ) {
+			$content .= '<pre><code>' . esc_html( $rule[2] ) . '</code></pre>';
+		}
+		$content .= '</li>';
+	}
+	return $content . '</ul>';
 }
 
 /**
