@@ -2,6 +2,10 @@
 
 All notable changes to AS Local CSS are recorded here.
 
+## 0.12.0 - 2026-12-05
+
+- Add the JS Quality report with syntax and house-style checks.
+
 ## 0.11.2 - 2026-12-05
 
 - Rename CSS Quality and add severity counts and rule help.

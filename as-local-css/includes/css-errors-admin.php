@@ -15,6 +15,7 @@ if ( ! class_exists( 'WP_List_Table' ) ) {
  * Native WordPress list table for CSS errors.
  */
 class ASLC_CSS_Errors_List_Table extends WP_List_Table {
+	protected $code_type = 'css';
 	public const SEVERITY_GROUPS = array(
 		'critical'    => 'critical',
 		'error'       => 'error',
@@ -49,7 +50,8 @@ class ASLC_CSS_Errors_List_Table extends WP_List_Table {
 	public function prepare_items() {
 		$selected = self::selected_severities();
 		$groups   = array_fill_keys( array_keys( self::SEVERITY_GROUPS ), array() );
-		foreach ( aslc_get_css_scan_findings() as $finding ) {
+		$records  = 'js' === $this->code_type ? aslc_get_js_quality_results()['findings'] : aslc_get_css_scan_findings();
+		foreach ( $records as $finding ) {
 			$severity = $finding['severity'] ?? 'information';
 			if ( ! isset( $groups[ $severity ] ) ) {
 				$severity = 'information';
@@ -59,7 +61,7 @@ class ASLC_CSS_Errors_List_Table extends WP_List_Table {
 			}
 		}
 		$findings = array_merge( ...array_values( $groups ) );
-		$per_page = $this->get_items_per_page( 'aslc_css_errors_per_page', 20 );
+		$per_page = $this->get_items_per_page( 'aslc_' . $this->code_type . '_errors_per_page', 20 );
 
 		$this->_column_headers = array( $this->get_columns(), array(), array() );
 		$this->set_pagination_args(
@@ -72,7 +74,7 @@ class ASLC_CSS_Errors_List_Table extends WP_List_Table {
 	}
 
 	public function no_items() {
-		esc_html_e( 'No CSS findings match the selected severities.', 'custom-css-js' );
+		esc_html_e( 'No findings match the selected severities.', 'custom-css-js' );
 	}
 
 	/**
@@ -81,7 +83,7 @@ class ASLC_CSS_Errors_List_Table extends WP_List_Table {
 	 * @return array
 	 */
 	public function get_columns() {
-		return array(
+		$columns = array(
 			'record'      => __( 'CSS record', 'custom-css-js' ),
 			'id'          => __( 'ID', 'custom-css-js' ),
 			'severity'    => __( 'Severity', 'custom-css-js' ),
@@ -90,6 +92,11 @@ class ASLC_CSS_Errors_List_Table extends WP_List_Table {
 			'description' => __( 'Description', 'custom-css-js' ),
 			'action'      => __( 'Action', 'custom-css-js' ),
 		);
+		if ( 'js' === $this->code_type ) {
+			$columns['record'] = __( 'JS record', 'custom-css-js' );
+			unset( $columns['section'] );
+		}
+		return $columns;
 	}
 
 	/**
@@ -272,28 +279,40 @@ add_action( 'admin_post_aslc_run_css_scan', 'aslc_run_manual_css_scan' );
  * Render the CSS Errors screen.
  */
 function aslc_render_css_errors_page() {
+	aslc_render_quality_page( 'css' );
+}
+
+function aslc_render_quality_page( $type ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
 
-	$results  = get_option( ASLC_CSS_SCAN_OPTION, array() );
-	$findings = aslc_get_css_scan_findings();
+	$is_js     = 'js' === $type;
+	$results   = $is_js ? aslc_get_js_quality_results() : get_option( ASLC_CSS_SCAN_OPTION, array() );
+	$findings  = $is_js ? $results['findings'] : aslc_get_css_scan_findings();
+	$title     = $is_js ? __( 'JS Quality', 'custom-css-js' ) : __( 'CSS Quality', 'custom-css-js' );
+	$scan      = $is_js ? __( 'Scan JS now', 'custom-css-js' ) : __( 'Scan CSS now', 'custom-css-js' );
+	$action    = $is_js ? 'aslc_run_js_scan' : 'aslc_run_css_scan';
+	$page_slug = $is_js ? 'aslc-js-quality' : 'aslc-css-errors';
 	$counts   = array_fill_keys( array_keys( ASLC_CSS_Errors_List_Table::SEVERITY_GROUPS ), 0 );
 	foreach ( $findings as $finding ) {
 		$severity = $finding['severity'] ?? 'information';
 		++$counts[ isset( $counts[ $severity ] ) ? $severity : 'information' ];
 	}
-	$table    = new ASLC_CSS_Errors_List_Table();
+	$table    = $is_js ? new ASLC_JS_Quality_List_Table() : new ASLC_CSS_Errors_List_Table();
 	$table->prepare_items();
 	$selected = ASLC_CSS_Errors_List_Table::selected_severities();
 	?>
 	<div class="wrap aslc-css-errors-page">
 		<div class="aslc-css-errors-header">
-			<h1><?php esc_html_e( 'CSS Quality', 'custom-css-js' ); ?></h1>
+			<h1><?php echo esc_html( $title ); ?></h1>
 			<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
-				<input type="hidden" name="action" value="aslc_run_css_scan">
-				<?php wp_nonce_field( 'aslc_run_css_scan' ); ?>
-				<?php submit_button( __( 'Scan CSS now', 'custom-css-js' ), 'secondary', 'submit', false ); ?>
+				<input type="hidden" name="action" value="<?php echo esc_attr( $action ); ?>">
+				<?php wp_nonce_field( $action ); ?>
+				<?php if ( $is_js ) : ?>
+					<input type="hidden" name="aslc_js_findings" value="">
+				<?php endif; ?>
+				<?php submit_button( $scan, 'secondary', 'submit', false ); ?>
 			</form>
 		</div>
 		<hr class="wp-header-end">
@@ -313,13 +332,13 @@ function aslc_render_css_errors_page() {
 
 		</div>
 
-		<?php if ( empty( $findings ) ) : ?>
-			<div class="notice notice-success inline"><p><?php esc_html_e( 'No CSS errors were found.', 'custom-css-js' ); ?></p></div>
+		<?php if ( empty( $findings ) && ( ! $is_js || ! empty( $results['scanned_at'] ) ) ) : ?>
+			<div class="notice notice-success inline"><p><?php esc_html_e( 'No findings were found.', 'custom-css-js' ); ?></p></div>
 		<?php endif; ?>
 
 		<form method="get" action="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>">
 			<input type="hidden" name="post_type" value="custom-css-js">
-			<input type="hidden" name="page" value="aslc-css-errors">
+			<input type="hidden" name="page" value="<?php echo esc_attr( $page_slug ); ?>">
 			<input type="hidden" name="aslc_filter" value="1">
 			<fieldset class="aslc-severity-filters">
 				<legend class="screen-reader-text"><?php esc_html_e( 'Include findings by severity', 'custom-css-js' ); ?></legend>
