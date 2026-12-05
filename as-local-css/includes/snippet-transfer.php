@@ -119,6 +119,7 @@ function aslc_transfer_record( $post ) {
 	}
 	return array(
 		'title'    => $post->post_title,
+		'description' => $post->post_excerpt,
 		'code'     => $post->post_content,
 		'status'   => $post->post_status,
 		'date'     => $post->post_date,
@@ -252,11 +253,15 @@ function aslc_import_snippets( $payload, $mode ) {
 			}
 			$options = array_intersect_key( $record['options'], array_flip( array( 'language', 'type', 'side', 'priority' ) ) );
 			$options['linking'] = 'html' === $options['language'] ? 'both' : 'internal';
+			if ( 'js' === $options['language'] ) {
+				$options['timing'] = aslc_js_timing( $record['options']['timing'] ?? '' );
+			}
 			$id = wp_insert_post( wp_slash( array(
 				'ID'           => $id,
 				'post_type'    => 'custom-css-js',
 				'post_title'   => $record['title'],
 				'post_content' => $record['code'],
+				'post_excerpt' => is_string( $record['description'] ?? null ) ? $record['description'] : ( $id ? get_post_field( 'post_excerpt', $id ) : '' ),
 				'post_status'  => $record['status'],
 				'post_date'    => $record['date'],
 				'meta_input'   => array(

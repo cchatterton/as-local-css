@@ -1,6 +1,6 @@
 {
-  "version": "0.10.7",
-  "body": "## 0.10.7 - 2026-12-04\n\n- Report two CSS nesting findings as warnings.\n",
+  "version": "0.11.0",
+  "body": "## 0.11.0 - 2026-12-05\n\n- Add JS Delivery, per-record loading timing, and code descriptions.\n",
   "requires": "7.0",
   "requires_php": "7.4"
 }

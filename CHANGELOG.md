@@ -2,6 +2,10 @@
 
 All notable changes to AS Local CSS are recorded here.
 
+## 0.11.0 - 2026-12-05
+
+- Add JS Delivery, per-record loading timing, and code descriptions.
+
 ## 0.10.7 - 2026-12-04
 
 - Report missing nesting ampersands and direct declarations as warnings.

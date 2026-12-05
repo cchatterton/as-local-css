@@ -101,6 +101,7 @@ class CustomCSSandJS_Admin {
 		add_action( 'admin_init', array( $this, 'migrate_inline_only_snippets' ) );
 
 		add_action( 'current_screen', array( $this, 'current_screen_2' ), 100 );
+		add_action( 'deleted_post', array( $this, 'refresh_after_code_deletion' ), 10, 2 );
 
 	}
 
@@ -222,9 +223,26 @@ class CustomCSSandJS_Admin {
 	public function add_meta_boxes() {
 		add_meta_box( 'custom-code-options', __( 'Options', 'custom-css-js' ), array( $this, 'custom_code_options_meta_box_callback' ), 'custom-css-js', 'side', 'low' );
 
+		if ( 'custom-css-js' === get_current_screen()->post_type ) {
+			add_meta_box( 'postexcerpt', __( 'Description', 'custom-css-js' ), array( $this, 'render_code_description' ), 'custom-css-js', 'normal', 'core' );
+		}
 		remove_meta_box( 'slugdiv', 'custom-css-js', 'normal' );
 	}
 
+	public function render_code_description( $post ) {
+		printf(
+			'<label class="screen-reader-text" for="excerpt">%s</label><textarea id="excerpt" name="excerpt" rows="4" class="widefat">%s</textarea>',
+			esc_html__( 'Description', 'custom-css-js' ),
+			esc_textarea( $post->post_excerpt )
+		);
+	}
+
+	public function refresh_after_code_deletion( $post_id, $post ) {
+		if ( 'custom-css-js' === $post->post_type ) {
+			$this->build_search_tree();
+			wp_reset_query();
+		}
+	}
 
 
 	/**
@@ -631,7 +649,7 @@ class CustomCSSandJS_Admin {
 		}
 
 		// Normal boxes
-		$allowed = array( 'slugdiv', 'previewdiv', 'url-rules', 'revisionsdiv' );
+		$allowed = array( 'slugdiv', 'previewdiv', 'url-rules', 'revisionsdiv', 'postexcerpt' );
 
 		$allowed = apply_filters( 'custom-css-js-meta-boxes-normal', $allowed );
 
@@ -923,6 +941,14 @@ End of comment */ ',
 			echo $output;
 
 			?>
+			<?php if ( 'js' === $options['language'] ) : ?>
+				<h3><label for="aslc-js-timing"><?php esc_html_e( 'Loading', 'custom-css-js' ); ?></label></h3>
+				<select id="aslc-js-timing" name="aslc_js_timing">
+					<?php foreach ( aslc_js_timing_choices() as $timing => $label ) : ?>
+						<option value="<?php echo esc_attr( $timing ); ?>" <?php selected( aslc_js_timing( $options['timing'] ?? '' ), $timing ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			<?php endif; ?>
 
 			<input type="hidden" name="custom_code_language" value="<?php echo $options['language']; ?>" />
 
@@ -1219,6 +1245,9 @@ End of comment */ ',
 			$options['linking'] = 'internal';
 		}
 
+		if ( 'js' === $options['language'] ) {
+			$options['timing'] = aslc_js_timing( $_POST['aslc_js_timing'] ?? '' );
+		}
 		update_post_meta( $post_id, 'options', $options );
 		$this->options[ $post_id ] = $options;
 		if ( 'css' === $options['language'] ) {
@@ -1469,6 +1498,7 @@ endif;
 
 		// Save the tree in the database
 		update_option( 'custom-css-js-tree', $tree );
+		aslc_rebuild_js_delivery( $tree );
 		return aslc_rebuild_css_bundles( $tree );
 	}
 
