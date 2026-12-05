@@ -2,6 +2,10 @@
 
 All notable changes to AS Local CSS are recorded here.
 
+## 0.11.1 - 2026-12-05
+
+- Rename the WordPress admin menu to Local Code.
+
 ## 0.11.0 - 2026-12-05
 
 - Add JS Delivery, per-record loading timing, and code descriptions.

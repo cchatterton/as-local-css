@@ -33,7 +33,7 @@ class CustomCSSandJS_Install {
         $labels = array(
             'name'                   => _x( 'Custom Code', 'post type general name', 'custom-css-js'),
             'singular_name'          => _x( 'Custom Code', 'post type singular name', 'custom-css-js'),
-            'menu_name'              => _x( 'Local CSS', 'admin menu', 'custom-css-js'),
+            'menu_name'              => _x( 'Local Code', 'admin menu', 'custom-css-js'),
             'name_admin_bar'         => _x( 'Custom Code', 'add new on admin bar', 'custom-css-js'),
             'add_new'                => _x( 'Add Custom Code', 'add new', 'custom-css-js'),
             'add_new_item'           => __( 'Add Custom Code', 'custom-css-js'),

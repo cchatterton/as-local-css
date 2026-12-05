@@ -1,7 +1,7 @@
 # AS Local CSS
 
 Author: AlphaSys
-Version: 0.11.0
+Version: 0.11.1
 Status: Production
 
 ## Purpose
