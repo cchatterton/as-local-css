@@ -36,7 +36,7 @@ function aslc_register_js_quality_page() {
 		add_action( 'load-' . $hook, 'aslc_load_js_quality_page' );
 	}
 }
-add_action( 'admin_menu', 'aslc_register_js_quality_page', 22 );
+add_action( 'admin_menu', 'aslc_register_js_quality_page', 19 );
 add_filter( 'set_screen_option_aslc_js_errors_per_page', 'aslc_save_css_errors_per_page', 10, 3 );
 
 function aslc_load_js_quality_page() {

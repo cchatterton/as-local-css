@@ -2,6 +2,10 @@
 
 All notable changes to AS Local CSS are recorded here.
 
+## 0.12.1 - 2026-12-05
+
+- Place JS Quality immediately after JS Delivery.
+
 ## 0.12.0 - 2026-12-05
 
 - Add the JS Quality report with syntax and house-style checks.

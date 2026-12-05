@@ -22,7 +22,7 @@ function aslc_js_timing( $value ) {
 function aslc_register_js_delivery_page() {
 	add_submenu_page( 'edit.php?post_type=custom-css-js', __( 'JS Delivery', 'custom-css-js' ), __( 'JS Delivery', 'custom-css-js' ), 'manage_options', 'aslc-js-delivery', 'aslc_render_js_delivery_page' );
 }
-add_action( 'admin_menu', 'aslc_register_js_delivery_page', 20 );
+add_action( 'admin_menu', 'aslc_register_js_delivery_page', 18 );
 
 function aslc_js_delivery_url() {
 	return add_query_arg( array( 'post_type' => 'custom-css-js', 'page' => 'aslc-js-delivery' ), admin_url( 'edit.php' ) );
